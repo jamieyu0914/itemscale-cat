@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
-<title>itemscale-dynamodb-to-opensearch</title>
+<title>itemscale - 把資料理得順順的，喵～</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -150,14 +150,22 @@
         <div style="font-family:var(--mono); font-size:10.5px; color:var(--ink-soft); text-align:center; margin-top:26px;">蘇打 [Soda]</div>
       </div>
       <div style="flex:1; min-width:240px;">
-        <div class="tickline"><span class="tick">|</span> itemscale-dynamodb-to-opensearch</div>
-        <div class="tickline" style="margin-top:-6px;">量測 <span class="tick">→</span> 換算</div>
-        <h1>把一筆 DynamoDB item 的重量,換算成 OpenSearch 要幾片</h1>
-        <p>先量出真實的 item 大小(依 DynamoDB 官方計費規則的位元組演算法),再把這個平均重量乘上筆數,反推需要多少個 shard、多少個節點、大概多少月費。兩步都是估算,拿來對數量級、不是拿來對到小數點。</p>
+        <div class="tickline"><span class="tick">|</span> itemscale - 把資料理得順順的，喵～</div>
+        <div class="tickline" style="margin-top:-6px;" id="introFlow">量測 <span class="tick">→</span> 換算</div>
+        <h1 id="introTitle">把一筆 DynamoDB item 的重量,換算成 OpenSearch 要幾片</h1>
+        <p id="introDesc">先量出真實的 item 大小(依 DynamoDB 官方計費規則的位元組演算法),再把這個平均重量乘上筆數,反推需要多少個 shard、多少個節點、大概多少月費。兩步都是估算,拿來對數量級、不是拿來對到小數點。</p>
       </div>
     </div>
   </header>
 
+  <nav class="tabs" role="tablist" aria-label="工具">
+    <button type="button" role="tab" class="tab" id="tab-sizing" aria-controls="panel-sizing" data-tab="sizing">Item → OpenSearch</button>
+    <button type="button" role="tab" class="tab" id="tab-table" aria-controls="panel-table" data-tab="table">Item → Table</button>
+    <button type="button" role="tab" class="tab" id="tab-json2excel" aria-controls="panel-json2excel" data-tab="json2excel">Item → Excel</button>
+    <button type="button" role="tab" class="tab" id="tab-capacity" aria-controls="panel-capacity" data-tab="capacity">Item → RCU/WCU</button>
+  </nav>
+
+  <div class="tab-panel" id="panel-sizing" role="tabpanel" data-flow="量測|換算" data-title="把一筆 DynamoDB item 的重量,換算成 OpenSearch 要幾片" data-desc="先量出真實的 item 大小(依 DynamoDB 官方計費規則的位元組演算法),再把這個平均重量乘上筆數,反推需要多少個 shard、多少個節點、大概多少月費。兩步都是估算,拿來對數量級、不是拿來對到小數點。" data-foot="兩段計算彼此獨立,量出來的數字都可以手動覆寫再算。" aria-labelledby="tab-sizing">
   <!-- STEP 1 -->
   <section class="card">
     <div class="step-mark">01</div>
@@ -326,9 +334,259 @@
     </div>
   </section>
 
-  <footer>兩段計算彼此獨立,量出來的數字都可以手動覆寫再算。<br><span style="opacity:0.7;">itemscale-dynamodb-to-opensearch</span></footer>
+  </div>
+
+  <div class="tab-panel" id="panel-table" role="tabpanel" data-flow="命名|排序" data-title="把 DynamoDB 表名寫成同一種格式,再照分類排好" data-desc="填入分類、英文和中文表名,產出 [分類名] Example(範例表) 的統一寫法,棄用的表在最前面加上 (棄用)。貼上整份清單就能一鍵排序:使用中的先排,依 流程 → 統整 → 表,同分類再照英文字母;棄用的接在最後,規則相同。" data-foot="排序只依分類與英文表名重新排列,不會改動每一行的內容。" aria-labelledby="tab-table" hidden>
+    <section class="card">
+      <div class="step-mark">01</div>
+      <h2>產生表名</h2>
+      <p class="subhead">填入分類、英文與中文表名,產出 <code>[分類名] Example(範例表)</code>;勾選棄用時會在最前面加上 <code>(棄用)</code>。</p>
+      <div class="field j2x-opts">
+        <label><input type="checkbox" id="tblDep">已棄用</label>
+      </div>
+      <div class="grid3">
+        <div class="field">
+          <label for="tblCat">分類名</label>
+          <select id="tblCat">
+            <option value="流程">流程</option>
+            <option value="統整">統整</option>
+            <option value="表" selected>表</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="tblEn">英文表名</label>
+          <input id="tblEn" type="text" placeholder="Example">
+        </div>
+        <div class="field">
+          <label for="tblZh">中文表名</label>
+          <input id="tblZh" type="text" placeholder="範例表">
+        </div>
+      </div>
+      <div class="headline-stat tbl-out">
+        <div class="big" id="tblOne"></div>
+      </div>
+      <div class="j2x-row">
+        <button type="button" id="tblOneCopy">複製</button>
+        <button class="ghost" type="button" id="tblOneAdd">加入下方清單</button>
+        <span class="j2x-status" id="tblOneSt"></span>
+      </div>
+    </section>
+
+    <div class="connector"><span>整理清單 →</span><div class="dash"></div></div>
+
+    <section class="card">
+      <div class="step-mark">02</div>
+      <h2>依英文表名排序</h2>
+      <p class="subhead">一行一個表名。使用中的排前面,依分類 <b>流程 → 統整 → 表</b> 排,同分類內再依英文表名字母排序;棄用的接在後面,用同樣的規則排。其他分類排在「表」之後。大小寫不影響排序。</p>
+      <div class="field">
+        <div style="display:flex; align-items:center; justify-content:space-between;">
+          <label for="tblList" style="margin-bottom:0;">表名清單</label>
+          <button class="ghost" type="button" id="tblSample">載入範例</button>
+        </div>
+        <textarea id="tblList" spellcheck="false" style="margin-top:6px; min-height:180px;" placeholder="[分類名] Example(範例表)&#10;(棄用) [分類名] Legacy(舊表)"></textarea>
+      </div>
+      <div class="j2x-row">
+        <button type="button" id="tblSort">排序</button>
+        <button class="ghost" type="button" id="tblSortCopy">複製結果</button>
+        <span class="j2x-status" id="tblSortSt"></span>
+      </div>
+      <div class="field">
+        <label for="tblSorted">排序結果</label>
+        <textarea id="tblSorted" spellcheck="false" readonly style="min-height:180px;"></textarea>
+      </div>
+      <div class="j2x-err" id="tblErr"></div>
+      <div class="note">括號可以用半形或全形。英文表名取括號外的部分;如果括號外是中文、括號內是英文(像 <code>[分類名] 範例表(Example)</code>),會改用括號內的英文排序。看不出格式的行會原樣放在最後。</div>
+    </section>
+  </div>
+
+  <div class="tab-panel" id="panel-json2excel" role="tabpanel" data-flow="攤平|複製" data-title="把一筆 DynamoDB item 攤平成 Excel 欄位" data-desc="貼上 JSON,巢狀的 key 會攤平成一欄一欄,直接複製貼進 Excel;DynamoDB 的型別標記(S、N、M…)會自動還原,開頭的 0 也不會被吃掉。同一份資料順便產生 TypeScript 的 .d.ts 型別定義,不用自己手寫 interface。" data-foot="資料只在瀏覽器裡處理,不會上傳到任何地方。" aria-labelledby="tab-json2excel" hidden>
+    <section class="card">
+      <div class="step-mark">01</div>
+      <h2>貼上 JSON</h2>
+      <p class="subhead">把巢狀的 key 攤平成欄位，可直接貼進 Excel，同時產生 TypeScript 的 .d.ts 型別定義。支援單筆物件、多筆陣列、一行一筆的連續物件，以及 scan／query 結果的 Items。</p>
+      <div class="field">
+        <div style="display:flex; align-items:center; justify-content:space-between;">
+          <label for="j2xIn" style="margin-bottom:0;">DynamoDB item(JSON)</label>
+          <span>
+            <button class="ghost" type="button" id="j2xSample">載入範例</button>
+            <button class="ghost" type="button" id="j2xPretty" style="margin-left:6px;">Prettier 格式化</button>
+          </span>
+        </div>
+        <textarea id="j2xIn" spellcheck="false" style="margin-top:6px;" placeholder='{"PK":"EVT#...","data":{"email":"..."}}'></textarea>
+      </div>
+      <div class="j2x-row" style="margin:0;">
+        <button class="ghost" type="button" id="j2xInCopy">複製</button>
+        <button class="ghost" type="button" id="j2xClear">清除</button>
+        <span class="j2x-status" id="j2xInSt"></span>
+      </div>
+      <div class="j2x-err" id="j2xErr" role="alert"></div>
+    </section>
+
+    <div class="connector"><span>攤平欄位 →</span><div class="dash"></div></div>
+
+    <section class="card">
+      <div class="step-mark">02</div>
+      <h2>預覽與複製</h2>
+      <div class="j2x-opts">
+        <span class="j2x-seg" role="group" aria-label="排列方式">
+          <button type="button" id="j2xModeH" aria-pressed="true">橫式：key 當欄位</button><button type="button" id="j2xModeV" aria-pressed="false">直式：key 當列</button>
+        </span>
+      </div>
+      <div class="j2x-opts">
+        <label><input type="checkbox" id="j2xHdr" checked>包含欄位名稱</label>
+        <label><input type="checkbox" id="j2xShort">只用最後一段 key（重複時保留完整路徑）</label>
+        <label><input type="checkbox" id="j2xArr" checked>簡單陣列合併成一格</label>
+        <label><input type="checkbox" id="j2xEmpty">隱藏全空欄位</label>
+        <label><input type="checkbox" id="j2xUn" checked>還原 DynamoDB 型別（S、N、M…）</label>
+        <label><input type="checkbox" id="j2xGuard" checked>保留開頭的 0（手機、統編）</label>
+        <label><input type="checkbox" id="j2xSort" checked>key 排序：PK、SK、EntityType 優先，其餘不分大小寫依字母</label>
+      </div>
+      <div class="j2x-row">
+        <input id="j2xQ" type="search" placeholder="篩選欄位名稱" aria-label="篩選欄位名稱">
+        <button type="button" id="j2xCopy">複製（貼到 Excel）</button>
+        <span class="j2x-status" id="j2xSt"></span>
+      </div>
+      <div class="j2x-table" id="j2xOut"><div class="j2x-empty">貼上 JSON 後，這裡會出現表格。</div></div>
+      <div class="note">「保留開頭的 0」會在複製時於這類數值前加上 ’ 符號，貼進 Excel 後會變成文字格式，不會吃掉 0。</div>
+    </section>
+
+    <div class="connector"><span>推導型別 →</span><div class="dash"></div></div>
+
+    <section class="card">
+      <div class="step-mark">03</div>
+      <h2>TypeScript 型別（.d.ts）</h2>
+      <div class="grid2">
+        <div class="field">
+          <label for="j2xTsName">型別名稱</label>
+          <input type="text" id="j2xTsName" value="Registrant">
+        </div>
+        <div class="field j2x-opts" style="align-items:flex-end;">
+          <label><input type="checkbox" id="j2xTsExp" checked>加上 export</label>
+        </div>
+      </div>
+      <div class="j2x-row">
+        <button type="button" id="j2xTsCopy">複製 .d.ts</button>
+        <span class="j2x-status" id="j2xTsSt"></span>
+      </div>
+      <pre class="j2x-pre" id="j2xTs"></pre>
+      <div class="note">巢狀物件會拆成各自的 interface。貼多筆資料時，只出現在部分資料中的 key 會標成選填（?），同一個 key 出現不同型別時會合併成聯集型別。</div>
+    </section>
+  </div>
+
+  <div class="tab-panel" id="panel-capacity" role="tabpanel" data-flow="流量|容量" data-title="把每日讀寫量,換算成高峰要幾個 RCU / WCU" data-desc="用每日讀寫次數和高峰倍數推回每秒峰值,再依 item 大小、讀取一致性和 GSI 換算成高峰需要的 RCU / WCU,順便比較 on-demand 與 provisioned 的月費。都是估算,拿來對數量級、不是拿來對到小數點。" data-foot="所有數字都可以手動覆寫再算,實際費用以 AWS Pricing Calculator 為準。" aria-labelledby="tab-capacity" hidden>
+    <section class="card">
+      <div class="step-mark">01</div>
+      <h2>讀寫量與 item 大小</h2>
+      <p class="subhead">用每日的讀寫次數和高峰倍數推回每秒峰值,再依 item 大小換算成高峰需要的 RCU / WCU。數字一改就會重算。</p>
+
+      <div class="grid2">
+        <div class="field">
+          <label for="capSize">平均 item 大小(bytes)</label>
+          <input id="capSize" type="number" value="620" min="1">
+        </div>
+        <div class="field">
+          <label for="capGsiWcu">GSI 每次寫入額外消耗的 WCU</label>
+          <input id="capGsiWcu" type="number" value="0" min="0">
+        </div>
+      </div>
+      <button class="ghost" type="button" id="capUseMeasured">用 Item → OpenSearch 量出的大小與 GSI 填入</button>
+      <div class="j2x-err" id="capFillMsg"></div>
+
+      <div class="grid3" style="margin-top:20px;">
+        <div class="field">
+          <label for="capReadsDay">每日讀取次數</label>
+          <input id="capReadsDay" type="number" value="20000000" min="0">
+        </div>
+        <div class="field">
+          <label for="capWritesDay">每日寫入次數</label>
+          <input id="capWritesDay" type="number" value="2000000" min="0">
+        </div>
+        <div class="field">
+          <label for="capPeak">高峰倍數(峰值 ÷ 平均)</label>
+          <input id="capPeak" type="number" value="5" min="1" step="0.5">
+        </div>
+      </div>
+
+      <div class="grid3">
+        <div class="field">
+          <label for="capReadMode">讀取一致性</label>
+          <select id="capReadMode">
+            <option value="0.5">最終一致(0.5 RCU / 4KB)</option>
+            <option value="1">強一致(1 RCU / 4KB)</option>
+            <option value="2">交易讀取(2 RCU / 4KB)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="capWriteMode">寫入類型</label>
+          <select id="capWriteMode">
+            <option value="1">一般寫入(1 WCU / 1KB)</option>
+            <option value="2">交易寫入(2 WCU / 1KB)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="capUtil">auto scaling 目標使用率(%)</label>
+          <input id="capUtil" type="number" value="70" min="20" max="90">
+        </div>
+      </div>
+      <div class="grid3">
+        <div class="field">
+          <label for="capFx">USD → TWD 匯率</label>
+          <input id="capFx" type="number" value="32.4" step="0.1">
+        </div>
+      </div>
+    </section>
+
+    <div class="connector"><span>換算高峰 →</span><div class="dash"></div></div>
+
+    <section class="card">
+      <div class="step-mark">02</div>
+      <h2>高峰 RCU / WCU</h2>
+      <div class="cap-pair">
+        <div class="headline-stat">
+          <div class="big" id="capPeakRcu">—</div>
+          <div class="label">高峰 RCU / 秒</div>
+        </div>
+        <div class="headline-stat">
+          <div class="big" id="capPeakWcu">—</div>
+          <div class="label">高峰 WCU / 秒(含 GSI)</div>
+        </div>
+      </div>
+      <div class="stat-row">
+        <div class="pill">每次讀取:<b id="capRcuPer">—</b> RCU</div>
+        <div class="pill">每次寫入:<b id="capWcuPer">—</b> WCU</div>
+        <div class="pill">讀 平均/高峰:<b id="capReadQps">—</b> 次/秒</div>
+        <div class="pill">寫 平均/高峰:<b id="capWriteQps">—</b> 次/秒</div>
+      </div>
+
+      <table class="breakdown">
+        <thead><tr><th></th><th style="text-align:right">平均</th><th style="text-align:right">高峰</th><th style="text-align:right">建議佈建(÷ 使用率)</th></tr></thead>
+        <tbody>
+          <tr><td class="name">RCU</td><td class="bytes" id="capAvgRcu">—</td><td class="bytes" id="capPeakRcu2">—</td><td class="bytes" id="capProvRcu">—</td></tr>
+          <tr><td class="name">WCU</td><td class="bytes" id="capAvgWcu">—</td><td class="bytes" id="capPeakWcu2">—</td><td class="bytes" id="capProvWcu">—</td></tr>
+        </tbody>
+      </table>
+      <div class="j2x-err" id="capWarn" style="margin-top:14px;"></div>
+
+      <div class="connector" style="margin-top:26px;"><span>估月費 →</span><div class="dash"></div></div>
+      <table class="cost-table">
+        <tr><td>On-demand(依每月讀寫請求量計費)</td><td id="capCostOd">—</td></tr>
+        <tr><td>Provisioned + auto scaling(跟著平均走)</td><td id="capCostAuto">—</td></tr>
+        <tr><td>Provisioned 全月固定在高峰</td><td id="capCostFixed">—</td></tr>
+        <tr class="total"><td>最便宜的方案</td><td id="capCostBest">—</td></tr>
+      </table>
+
+      <div class="note">
+        <b>每次讀取</b> = ⌈item ÷ 4KB⌉ × 一致性係數,<b>每次寫入</b> = ⌈item ÷ 1KB⌉ × 交易係數 + GSI 額外 WCU。<b>高峰</b> = 每日量 ÷ 86,400 × 高峰倍數。單一 partition 上限是 3,000 RCU / 1,000 WCU,超過時要靠 partition key 分散流量,熱鍵會先被 throttle。<b>auto scaling 那一列</b>假設容量能貼著平均流量走,實際上擴容有幾分鐘延遲,尖峰很陡的話要嘛提高佈建、要嘛用 on-demand。價格抓 us-east-1 公開費率(provisioned $0.00065 / WCU-hr、$0.00013 / RCU-hr;on-demand $0.625 / 百萬 WRU、$0.125 / 百萬 RRU),不含儲存、備份與 reserved capacity 折扣,請以 AWS Pricing Calculator 為準。
+      </div>
+    </section>
+  </div>
+
+  <footer><span id="introFoot">兩段計算彼此獨立,量出來的數字都可以手動覆寫再算。</span><br><span style="opacity:0.7;">itemscale - 把資料理得順順的，喵～</span></footer>
 </div>
 
 <script src="javascript.js"></script>
+<script src="tablename.js"></script>
+<script src="json2excel.js"></script>
+<script src="capacity.js"></script>
 </body>
 </html>
